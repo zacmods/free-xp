@@ -3,12 +3,13 @@
   "category": "redstone",
   "key": {
     "G": "minecraft:gold_ingot",
+    "B": "minecraft:diamond_block",
     "L": "minecraft:lapis_block",
     "D": "minecraft:dispenser",
     "R": "minecraft:redstone_block"
   },
   "pattern": [
-    "GLG",
+    "GBG",
     "LDL",
     "GRG"
   ],

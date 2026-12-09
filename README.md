@@ -18,13 +18,13 @@ It never runs out and never needs filling. Switch it on and it makes XP. Switch 
 
 | | | |
 |---|---|---|
-| Gold Ingot | Lapis Lazuli Block | Gold Ingot |
+| Gold Ingot | Block of Diamond | Gold Ingot |
 | Lapis Lazuli Block | Dispenser | Lapis Lazuli Block |
 | Gold Ingot | Block of Redstone | Gold Ingot |
 
 The recipe appears in your recipe book once you pick up a dispenser or a block of lapis lazuli. The XP Fountain is also in the Redstone Blocks creative tab.
 
-The mod adds no advancements.
+The mod adds no advancements and doesn't count as cheating, so you can still earn every advancement in a world that uses it.
 
 ## Requirements
 
