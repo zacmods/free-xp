@@ -18,9 +18,9 @@ It never runs out and never needs filling. Switch it on and it makes XP. Switch 
 
 | | | |
 |---|---|---|
-| Gold Ingot | Block of Diamond | Gold Ingot |
+| Block of Gold | Block of Diamond | Block of Gold |
 | Lapis Lazuli Block | Dispenser | Lapis Lazuli Block |
-| Gold Ingot | Block of Redstone | Gold Ingot |
+| Block of Gold | Block of Redstone | Block of Gold |
 
 The recipe appears in your recipe book once you pick up a dispenser or a block of lapis lazuli. The XP Fountain is also in the Redstone Blocks creative tab.
 

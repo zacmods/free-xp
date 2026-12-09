@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "G": "minecraft:gold_ingot",
+    "G": "minecraft:gold_block",
     "B": "minecraft:diamond_block",
     "L": "minecraft:lapis_block",
     "D": "minecraft:dispenser",
