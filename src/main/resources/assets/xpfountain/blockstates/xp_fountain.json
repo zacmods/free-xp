@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "xpfountain:block/xp_fountain"
+    },
+    "facing=north,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on"
+    },
+    "facing=east,powered=false": {
+      "model": "xpfountain:block/xp_fountain",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "xpfountain:block/xp_fountain",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "xpfountain:block/xp_fountain",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on",
+      "y": 270
+    },
+    "facing=up,powered=false": {
+      "model": "xpfountain:block/xp_fountain",
+      "x": 270
+    },
+    "facing=up,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on",
+      "x": 270
+    },
+    "facing=down,powered=false": {
+      "model": "xpfountain:block/xp_fountain",
+      "x": 90
+    },
+    "facing=down,powered=true": {
+      "model": "xpfountain:block/xp_fountain_on",
+      "x": 90
+    }
+  }
+}

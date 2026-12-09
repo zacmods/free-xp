@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "xpfountain",
+	"version": "${version}",
+	"name": "XP Fountain",
+	"description": "A craftable box that pops out experience orbs for as long as it gets a redstone signal. It never runs out and never needs filling. Flip a lever on to start it, off to stop it.",
+	"authors": [
+		"ZacMods"
+	],
+	"license": "MIT",
+	"icon": "assets/xpfountain/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.zacmods.xpfountain.XpFountain"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

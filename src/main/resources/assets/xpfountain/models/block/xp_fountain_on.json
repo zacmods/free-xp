@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "xpfountain:block/casing",
+    "north": "xpfountain:block/front_on",
+    "south": "xpfountain:block/casing",
+    "east": "xpfountain:block/casing",
+    "west": "xpfountain:block/casing",
+    "up": "xpfountain:block/casing",
+    "down": "xpfountain:block/casing"
+  }
+}
