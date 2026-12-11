@@ -1,6 +1,6 @@
 # XP Fountain
 
-A box that pops out experience orbs whenever it gets a redstone signal. A Fabric mod for **Minecraft Java 26.4**.
+A box that pops out experience orbs whenever it gets a redstone signal. A Fabric mod for **Minecraft Java 26.3**.
 
 It never runs out and never needs filling. Switch it on and it makes XP. Switch it off and it stops.
 
@@ -28,7 +28,7 @@ The mod adds no advancements and doesn't count as cheating, so you can still ear
 
 ## Requirements
 
-- Minecraft Java 26.4
+- Minecraft Java 26.3
 - Fabric Loader 0.20.1 or newer
 - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 

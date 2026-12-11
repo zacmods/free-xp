@@ -11,7 +11,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public final class XpFountain implements ModInitializer {
@@ -32,7 +32,7 @@ public final class XpFountain implements ModInitializer {
 		XP_FOUNTAIN = Registry.register(BuiltInRegistries.BLOCK, BLOCK_KEY, new XpFountainBlock(BlockBehaviour.Properties.of()
 				.setId(BLOCK_KEY)
 				.strength(3.5F, 6.0F)
-				.sound(BlockSoundSets.STONE)
+				.sound(SoundType.STONE)
 				.requiresCorrectToolForDrops()
 				.lightLevel(XpFountainBlock::lightLevel)));
 

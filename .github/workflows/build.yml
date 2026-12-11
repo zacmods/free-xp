@@ -1,4 +1,4 @@
-# Builds the mod on GitHub's computers every time you upload a change,
+# Minecraft 26.3 version. Builds the mod on GitHub's computers every time you upload a change,
 # or when you press "Run workflow" on the Actions tab.
 # The finished .jar appears under "Artifacts" on the run's page.
 
@@ -30,14 +30,14 @@ jobs:
         with:
           name: xp-fountain-mod
           path: build/libs/*.jar
-      # Only builds of the main branch go on the Releases page, so test branches and
-      # pull requests can be built without replacing the published jar.
+      # Only builds of the mc-26.3 branch go on the Releases page (main publishes the 26.4 jar),
+      # so test branches and pull requests can be built without replacing a published jar.
       - name: Publish the jar on the Releases page
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/mc-26.3'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           TAG="v${VERSION//+/-mc}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "XP Fountain $VERSION" --notes "Download the .jar below and put it in the mods folder of a Minecraft 26.4 Fabric profile. Fabric API is also required."
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "XP Fountain $VERSION" --notes "Download the .jar below and put it in the mods folder of a Minecraft 26.3 Fabric profile. Fabric API is also required."
           gh release upload "$TAG" build/libs/*.jar --clobber
