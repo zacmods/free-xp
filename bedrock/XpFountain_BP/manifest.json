@@ -1,0 +1,60 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "XP Fountain (Behavior)",
+    "description": "A craftable box that throws Bottles o' Enchanting while it gets a redstone signal. Never runs out.",
+    "uuid": "8da9977f-f43b-471a-b010-05de09114b31",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "0f14693b-1a55-4e03-8e4e-989cb1e1b0bd",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "efb44de7-a8df-4aa8-bf53-7ef2e9a0555e",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "4de5048d-078c-471a-a9c4-910a91f5b067",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "ZacMods"
+    ],
+    "license": "MIT"
+  }
+}

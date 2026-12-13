@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "XP Fountain (Resources)",
+    "description": "Textures and text for the XP Fountain add-on.",
+    "uuid": "4de5048d-078c-471a-a9c4-910a91f5b067",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "3ba34ba4-f88f-4593-8b71-bd25ad9fa703",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "8da9977f-f43b-471a-b010-05de09114b31",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "ZacMods"
+    ],
+    "license": "MIT"
+  }
+}

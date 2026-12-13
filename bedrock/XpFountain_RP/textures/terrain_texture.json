@@ -1,0 +1,17 @@
+{
+  "resource_pack_name": "xpfountain",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "xpfountain_casing": {
+      "textures": "textures/blocks/xpfountain_casing"
+    },
+    "xpfountain_front": {
+      "textures": "textures/blocks/xpfountain_front"
+    },
+    "xpfountain_front_on": {
+      "textures": "textures/blocks/xpfountain_front_on"
+    }
+  }
+}

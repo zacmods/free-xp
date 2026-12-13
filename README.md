@@ -34,6 +34,10 @@ The mod adds no advancements and doesn't count as cheating, so you can still ear
 
 On a server, install it on the server and on every player's game.
 
+## Bedrock Edition
+
+There's a Bedrock Edition add-on too, in the [bedrock](bedrock) folder. See its README for how it differs.
+
 ## License
 
 MIT. Made by ZacMods.

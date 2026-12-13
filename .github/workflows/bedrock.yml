@@ -1,0 +1,42 @@
+# Packages the Bedrock Edition add-on (the bedrock folder) into an .mcaddon every time you upload a change.
+# The finished file appears under "Artifacts" on the run's page, and pushes to the bedrock or main branch
+# also put it on the "XP Fountain Bedrock" release.
+
+name: Package Bedrock add-on
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  bedrock:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+      - name: Check the JSON files
+        run: |
+          find bedrock -name '*.json' -print0 | while IFS= read -r -d '' f; do
+            python3 -m json.tool "$f" > /dev/null || { echo "Bad JSON: $f"; exit 1; }
+          done
+      - name: Check the script
+        run: node --check bedrock/XpFountain_BP/scripts/main.js
+      - name: Package the add-on
+        run: |
+          VERSION=$(python3 -c "import json; print('.'.join(map(str, json.load(open('bedrock/XpFountain_BP/manifest.json'))['header']['version'])))")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cd bedrock
+          zip -r -X "../XpFountain-$VERSION.mcaddon" XpFountain_BP XpFountain_RP
+      - name: Upload the add-on
+        uses: actions/upload-artifact@v7
+        with:
+          name: xp-fountain-mcaddon
+          path: XpFountain-*.mcaddon
+      - name: Publish the add-on on the Releases page
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/bedrock' || github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION-bedrock"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "XP Fountain Bedrock $VERSION" --notes "Download the .mcaddon below and open it to add it to Minecraft Bedrock Edition (1.26.60 or newer). Then turn on both XP Fountain packs in your world's settings."
+          gh release upload "$TAG" XpFountain-*.mcaddon --clobber
