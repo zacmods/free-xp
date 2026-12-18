@@ -24,7 +24,7 @@ jobs:
       - name: Make gradlew runnable
         run: chmod +x ./gradlew
       - name: Build the mod
-        run: ./gradlew build --stacktrace
+        run: ./gradlew build --stacktrace || { echo 'Retrying in 60s (Maven Central sometimes refuses GitHub for a moment)'; sleep 60; ./gradlew build --stacktrace; }
       - name: Upload the mod jar
         uses: actions/upload-artifact@v7
         with:

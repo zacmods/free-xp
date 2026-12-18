@@ -25,7 +25,7 @@ jobs:
       - name: Boot a dedicated server
         run: |
           chmod +x gradlew
-          ./gradlew classes --console=plain -q
+          ./gradlew classes --console=plain -q || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes --console=plain -q; }
           mkdir -p run
           echo "eula=true" > run/eula.txt
           printf 'online-mode=false\n' > run/server.properties
@@ -63,12 +63,16 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           DISPLAY: ':99'
+          __GLX_VENDOR_LIBRARY_NAME: mesa
+          MESA_GL_VERSION_OVERRIDE: '4.5'
         run: |
           chmod +x gradlew
-          ./gradlew classes --console=plain -q
+          ./gradlew classes --console=plain -q || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes --console=plain -q; }
           mkdir -p run
           printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\n" > run/options.txt
-          Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
+          Xvfb :99 -screen 0 1280x720x24+32 +extension GLX +render -noreset > xvfb.log 2>&1 &
+          sleep 2
+          glxinfo -B | head -8 || true
           sleep 2
           (timeout -k 30 900 ./gradlew runClient --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
           for i in $(seq 1 400); do
