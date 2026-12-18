@@ -1,44 +1,40 @@
 package com.zacmods.xpfountain;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.SoundType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-public final class XpFountain implements ModInitializer {
+@Mod(XpFountain.MOD_ID)
+public final class XpFountain {
 	public static final String MOD_ID = "xpfountain";
 
-	public static final ResourceKey<Block> BLOCK_KEY = ResourceKey.create(Registries.BLOCK, id("xp_fountain"));
-	public static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, id("xp_fountain"));
+	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
-	public static Block XP_FOUNTAIN;
-	public static Item XP_FOUNTAIN_ITEM;
+	public static final DeferredBlock<XpFountainBlock> XP_FOUNTAIN = BLOCKS.registerBlock("xp_fountain", XpFountainBlock::new,
+			properties -> properties
+					.strength(3.5F, 6.0F)
+					.sound(SoundType.STONE)
+					.requiresCorrectToolForDrops()
+					.lightLevel(XpFountainBlock::lightLevel));
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static final DeferredItem<BlockItem> XP_FOUNTAIN_ITEM = ITEMS.registerSimpleBlockItem(XP_FOUNTAIN);
+
+	public XpFountain(IEventBus modBus) {
+		BLOCKS.register(modBus);
+		ITEMS.register(modBus);
+		modBus.addListener(XpFountain::addToCreativeTab);
 	}
 
-	@Override
-	public void onInitialize() {
-		XP_FOUNTAIN = Registry.register(BuiltInRegistries.BLOCK, BLOCK_KEY, new XpFountainBlock(BlockBehaviour.Properties.of()
-				.setId(BLOCK_KEY)
-				.strength(3.5F, 6.0F)
-				.sound(BlockSoundSets.STONE)
-				.requiresCorrectToolForDrops()
-				.lightLevel(XpFountainBlock::lightLevel)));
-
-		XP_FOUNTAIN_ITEM = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY, new BlockItem(XP_FOUNTAIN, new Item.Properties()
-				.setId(ITEM_KEY)));
-
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> output.accept(XP_FOUNTAIN_ITEM));
+	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
+		if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
+			event.accept(XP_FOUNTAIN_ITEM);
+		}
 	}
 }
