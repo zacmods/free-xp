@@ -58,8 +58,11 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Ships the license inside the jar as LICENSE_xpfountain. The name is worked out here, not while
+// packing, because Gradle's configuration cache can't look up project values at that point.
+def licenseName = "LICENSE_${mod_id}"
 jar {
     from("LICENSE") {
-        rename { "LICENSE_${mod_id}" }
+        rename { licenseName }
     }
 }
