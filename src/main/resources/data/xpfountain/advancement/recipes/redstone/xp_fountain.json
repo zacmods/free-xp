@@ -24,7 +24,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "xpfountain:xp_fountain"
+        "recipe": "xpfountain:xp_fountain"
       }
     }
   },
