@@ -1,0 +1,6 @@
+[[mods]]
+modId="xpfountain_selftest"
+version="1.0.0"
+displayName="XP Fountain self-test"
+authors="ZacMods"
+description="Automatic checks. Not part of the released mod."
