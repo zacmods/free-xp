@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[0,)"
+license="MIT"
+issueTrackerURL="https://github.com/zacmods/free-xp/issues"
+
+[[mods]]
+modId="xpfountain"
+version="${version}"
+displayName="XP Fountain"
+authors="ZacMods"
+logoFile="xpfountain.png"
+description='''
+A craftable box that pops out experience orbs for as long as it gets a redstone signal. It never runs out and never needs filling. Flip a lever on to start it, off to stop it.
+'''
+
+[[dependencies.xpfountain]]
+modId="forge"
+mandatory=true
+versionRange="${forge_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.xpfountain]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+${test_mod}
