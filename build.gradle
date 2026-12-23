@@ -1,68 +1,73 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.150'
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[7.0.23,8.0)'
 }
-
-version = mod_version
-group = mod_group_id
 
 base {
-    archivesName = archives_base_name
+	archivesName = 'xp-fountain-forge'
 }
 
-// Minecraft 26.x runs on Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-
-neoForge {
-    version = project.neo_version
-
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-            programArgument '--nogui'
-        }
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
-// Fills in neoforge.mods.toml from the values in gradle.properties.
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+// Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
+def withTests = providers.gradleProperty('tests').present
+
+sourceSets.main {
+	if (withTests) {
+		java.srcDir 'src/selftest/java'
+		resources.srcDir 'src/selftest/resources'
+	}
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+
+minecraft {
+	runs {
+		configureEach {
+			workingDir = layout.projectDirectory.dir('run')
+			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+		}
+
+		register('client')
+
+		register('server') {
+			args '--nogui'
+		}
+	}
+}
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+}
+
+// Fills in the version numbers in mods.toml.
+processResources {
+	def props = [
+		version                : project.version,
+		forge_version_range    : forge_version_range,
+		minecraft_version_range: minecraft_version_range,
+		test_mod               : withTests ? file('src/selftest/test-mod.toml').text : ''
+	]
+	inputs.properties props
+	filesMatching('META-INF/mods.toml') {
+		expand props
+	}
+}
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
+	options.encoding = 'UTF-8'
+	options.release = 25
 }
 
-// Ships the license inside the jar as LICENSE_xpfountain. The name is worked out here, not while
-// packing, because Gradle's configuration cache can't look up project values at that point.
-def licenseName = "LICENSE_${mod_id}"
 jar {
-    from("LICENSE") {
-        rename { licenseName }
-    }
+	from('LICENSE') {
+		rename { "${it}_xpfountain" }
+	}
 }
