@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.150'
+    id 'net.neoforged.gradle.userdev' version '7.0.116'
 }
 
 version = mod_version
@@ -10,33 +10,26 @@ base {
     archivesName = archives_base_name
 }
 
-// Minecraft 26.x runs on Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+// Minecraft 1.20.2 or 1.20.3 runs on Java 17. NeoForge's newer ModDevGradle doesn't support these versions,
+// so this uses NeoGradle, as NeoForge's own MDK for 1.20.2 does (https://github.com/NeoForgeMDKs/MDK-1.20.2-NeoGradle).
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
-
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-            programArgument '--nogui'
-        }
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
+runs {
+    configureEach {
+        modSource project.sourceSets.main
     }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
+    client {
+    }
+    server {
+        programArgument '--nogui'
     }
 }
 
-// Fills in neoforge.mods.toml from the values in gradle.properties.
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+}
+
+// Fills in mods.toml from the values in gradle.properties.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version_range: minecraft_version_range,
@@ -52,14 +45,12 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     into "build/generated/sources/modMetadata"
 }
 sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// Ships the license inside the jar as LICENSE_xpfountain. The name is worked out here, not while
-// packing, because Gradle's configuration cache can't look up project values at that point.
+// Ships the license inside the jar as LICENSE_xpfountain.
 def licenseName = "LICENSE_${mod_id}"
 jar {
     from("LICENSE") {
