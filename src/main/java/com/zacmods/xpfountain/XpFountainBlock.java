@@ -3,9 +3,8 @@ package com.zacmods.xpfountain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -16,8 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -26,14 +24,13 @@ import net.minecraft.world.phys.Vec3;
  * experience orbs from its front face. With no signal it does nothing.
  */
 public class XpFountainBlock extends Block {
-	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
+	public static final DirectionProperty FACING = BlockStateProperties.FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
 	/** Ticks between orbs while powered: 10 ticks = 2 orbs a second. */
 	public static final int INTERVAL_TICKS = 10;
 
 	private static final int UPDATE_CLIENTS = 2;
-	private static final Identifier DISPENSE_SOUND = Identifier.withDefaultNamespace("block.dispenser.dispense");
 
 	public XpFountainBlock(Properties properties) {
 		super(properties);
@@ -61,14 +58,14 @@ public class XpFountainBlock extends Block {
 	}
 
 	@Override
-	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		if (!level.isClientSide() && !oldState.is(state.getBlock()) && state.getValue(POWERED)) {
 			level.scheduleTick(pos, this, 1);
 		}
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) {
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean movedByPiston) {
 		if (level.isClientSide()) {
 			return;
 		}
@@ -83,7 +80,7 @@ public class XpFountainBlock extends Block {
 	}
 
 	@Override
-	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (!state.getValue(POWERED)) {
 			return;
 		}
@@ -111,7 +108,6 @@ public class XpFountainBlock extends Block {
 		ExperienceOrb.award(level, new Vec3(x, y, z), amount);
 
 		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 0.25, z, 3, 0.2, 0.2, 0.2, 0.0);
-		BuiltInRegistries.SOUND_EVENT.getOptional(DISPENSE_SOUND).ifPresent(sound ->
-				level.playSound(null, x, y, z, sound, SoundSource.BLOCKS, 0.25F, 1.6F + random.nextFloat() * 0.3F));
+		level.playSound(null, x, y, z, SoundEvents.DISPENSER_DISPENSE, SoundSource.BLOCKS, 0.25F, 1.6F + random.nextFloat() * 0.3F);
 	}
 }

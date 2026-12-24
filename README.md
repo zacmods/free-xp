@@ -1,6 +1,6 @@
 # XP Fountain
 
-A box that pops out experience orbs whenever it gets a redstone signal. A NeoForge mod for **Minecraft Java 26.4**.
+A box that pops out experience orbs whenever it gets a redstone signal. A NeoForge mod for **Minecraft Java 1.21 or 1.21.1**.
 
 It never runs out and never needs filling. Switch it on and it makes XP. Switch it off and it stops.
 
@@ -28,7 +28,7 @@ The mod adds no advancements and doesn't count as cheating, so you can still ear
 
 ## Requirements
 
-- Minecraft Java 26.4
+- Minecraft Java 1.21 or 1.21.1
 - NeoForge for that Minecraft version
 
 That's all: the NeoForge version needs no other mods. On a server, install it on the server and on every player's game.
