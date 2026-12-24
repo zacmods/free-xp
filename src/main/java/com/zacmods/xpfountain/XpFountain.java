@@ -1,10 +1,13 @@
 package com.zacmods.xpfountain;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -18,31 +21,34 @@ import net.minecraftforge.registries.RegistryObject;
 public final class XpFountain {
 	public static final String MOD_ID = "xpfountain";
 
+	private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(MOD_ID, "xp_fountain");
+	private static final ResourceKey<Block> BLOCK_KEY = ResourceKey.create(Registries.BLOCK, ID);
+	private static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, ID);
+
 	private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
 	private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
 
 	public static final RegistryObject<XpFountainBlock> XP_FOUNTAIN = BLOCKS.register("xp_fountain",
 			() -> new XpFountainBlock(BlockBehaviour.Properties.of()
-					.setId(BLOCKS.key("xp_fountain"))
+					.setId(BLOCK_KEY)
 					.strength(3.5F, 6.0F)
-					.sound(BlockSoundSets.STONE)
+					.sound(SoundType.STONE)
 					.requiresCorrectToolForDrops()
 					.lightLevel(XpFountainBlock::lightLevel)));
 
 	public static final RegistryObject<BlockItem> XP_FOUNTAIN_ITEM = ITEMS.register("xp_fountain",
-			() -> new BlockItem(XP_FOUNTAIN.get(), new Item.Properties()
-					.setId(ITEMS.key("xp_fountain"))
-					.useBlockDescriptionPrefix()));
+			() -> new BlockItem(XP_FOUNTAIN.get(), new Item.Properties().setId(ITEM_KEY)));
 
 	public XpFountain(FMLJavaModLoadingContext context) {
-		BLOCKS.register(context.getModBusGroup());
-		ITEMS.register(context.getModBusGroup());
-		BuildCreativeModeTabContentsEvent.BUS.addListener(XpFountain::addToCreativeTab);
+		var modBus = context.getModBusGroup();
+		BLOCKS.register(modBus);
+		ITEMS.register(modBus);
+		BuildCreativeModeTabContentsEvent.getBus(modBus).addListener(XpFountain::addToCreativeTab);
 	}
 
 	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
 		if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
-			event.accept(XP_FOUNTAIN_ITEM);
+			event.accept(XP_FOUNTAIN_ITEM.get());
 		}
 	}
 }
