@@ -6,7 +6,9 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:dispenser"
+            "items": [
+              "minecraft:dispenser"
+            ]
           }
         ]
       }
@@ -16,7 +18,9 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:lapis_block"
+            "items": [
+              "minecraft:lapis_block"
+            ]
           }
         ]
       }
@@ -24,7 +28,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "xpfountain:xp_fountain"
+        "recipe": "xpfountain:xp_fountain"
       }
     }
   },
