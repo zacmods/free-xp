@@ -1,7 +1,7 @@
 package com.zacmods.xpfountain;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -11,7 +11,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public final class XpFountain implements ModInitializer {
@@ -32,13 +32,13 @@ public final class XpFountain implements ModInitializer {
 		XP_FOUNTAIN = Registry.register(BuiltInRegistries.BLOCK, BLOCK_KEY, new XpFountainBlock(BlockBehaviour.Properties.of()
 				.setId(BLOCK_KEY)
 				.strength(3.5F, 6.0F)
-				.sound(BlockSoundSets.STONE)
+				.sound(SoundType.STONE)
 				.requiresCorrectToolForDrops()
 				.lightLevel(XpFountainBlock::lightLevel)));
 
 		XP_FOUNTAIN_ITEM = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY, new BlockItem(XP_FOUNTAIN, new Item.Properties()
 				.setId(ITEM_KEY)));
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> output.accept(XP_FOUNTAIN_ITEM));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(entries -> entries.accept(XP_FOUNTAIN_ITEM));
 	}
 }
