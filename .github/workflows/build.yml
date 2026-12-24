@@ -1,6 +1,9 @@
-# Builds the mod on GitHub's computers every time you upload a change,
+# Minecraft 1.21 or 1.21.1 version. Builds the mod on GitHub's computers every time you upload a change,
 # or when you press "Run workflow" on the Actions tab.
 # The finished .jar appears under "Artifacts" on the run's page.
+# Then it tests that same jar on every Minecraft version it supports:
+#   "server" puts the jar in a normally installed Fabric server and tries the fountain with commands.
+#   "client" opens the game window to check that the block's textures and models load.
 
 name: Build XP Fountain
 on: [push, pull_request, workflow_dispatch]
@@ -11,33 +14,164 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Get the code
         uses: actions/checkout@v6
       - name: Check the Gradle wrapper is genuine
         uses: gradle/actions/wrapper-validation@v6
-      - name: Install Java 25
+      - name: Install Java 21 (for the game) and Java 25 (for Gradle)
         uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: |
+            21
+            25
           distribution: 'microsoft'
       - name: Make gradlew runnable
         run: chmod +x ./gradlew
       - name: Build the mod
-        run: ./gradlew build --stacktrace
+        run: ./gradlew build --stacktrace || { echo 'Retrying in 60s'; sleep 60; ./gradlew build --stacktrace; }
+      - name: Check the jar
+        run: |
+          jar=$(ls build/libs/*.jar)
+          [ "$(echo "$jar" | wc -l)" = 1 ] || { echo "Expected exactly one jar"; exit 1; }
+          sha256sum "$jar"
+          unzip -l "$jar"
+          unzip -p "$jar" fabric.mod.json
       - name: Upload the mod jar
         uses: actions/upload-artifact@v7
         with:
           name: xp-fountain-mod
           path: build/libs/*.jar
-      # Only builds of the main branch go on the Releases page, so test branches and
-      # pull requests can be built without replacing the published jar.
+      # Only builds of the mc-1.21-1.21.1 branch go on the Releases page (main publishes the 26.4 jar),
+      # so test branches and pull requests can be built without replacing a published jar.
       - name: Publish the jar on the Releases page
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/mc-1.21-1.21.1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           TAG="v${VERSION//+/-mc}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "XP Fountain $VERSION" --notes "Download the .jar below and put it in the mods folder of a Minecraft 26.4 Fabric profile. Fabric API is also required."
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "XP Fountain $VERSION" --notes "Download the .jar below and put it in the mods folder of a Minecraft 1.21 or 1.21.1 Fabric profile. Fabric API is also required."
           gh release upload "$TAG" build/libs/*.jar --clobber
+
+  # Puts the finished jar into a normally installed Fabric server, the way people will use it,
+  # then places a fountain, powers it and checks that orbs come out.
+  server:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '1.21', api: '0.102.0+1.21' }
+          - { mc: '1.21.1', api: '0.116.19+1.21.1' }
+    steps:
+      - name: Install Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'microsoft'
+      - name: Get the finished jar
+        uses: actions/download-artifact@v7
+        with:
+          name: xp-fountain-mod
+          path: mods
+      - name: Install Fabric, start the server and try the fountain
+        env:
+          MC: ${{ matrix.mc }}
+          API: ${{ matrix.api }}
+        run: |
+          get() { curl -fsSL --retry 5 --retry-delay 10 -o "$1" "$2"; }
+          installer=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["version"])')
+          get server.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/0.20.1/$installer/server/jar"
+          get mods/fabric-api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$API/fabric-api-$API.jar"
+          ls -l mods
+          echo "eula=true" > eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\npause-when-empty-seconds=0\nspawn-protection=0\n' > server.properties
+          mkfifo in
+          (timeout -k 30 900 java -Xmx2G -jar server.jar nogui < in > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
+          exec 3> in
+          for i in $(seq 1 400); do grep -qE 'Done \([0-9.]+s\)|RUN EXIT' server.log && break; sleep 2; done
+          grep -qE 'Done \([0-9.]+s\)' server.log || { echo "Server never finished starting"; tail -100 server.log; exit 1; }
+          run() { echo "$1" >&3 2>/dev/null || { echo "The server stopped early. Its log:"; tail -150 server.log; exit 1; }; sleep "${2:-2}"; }
+          run 'forceload add 0 0'
+          run 'setblock 0 100 0 xpfountain:xp_fountain[facing=up]'
+          run 'setblock 0 99 0 minecraft:redstone_block' 5
+          echo "--- powered ---" >> server.log
+          run 'execute if block 0 100 0 xpfountain:xp_fountain[powered=true]'
+          run 'execute if entity @e[type=minecraft:experience_orb,x=0,y=101,z=0,distance=..4]'
+          run 'setblock 0 99 0 minecraft:air' 3
+          run 'kill @e[type=minecraft:experience_orb]' 4
+          echo "--- switched off ---" >> server.log
+          run 'execute if block 0 100 0 xpfountain:xp_fountain[powered=false]'
+          run 'execute unless entity @e[type=minecraft:experience_orb,x=0,y=101,z=0,distance=..4]'
+          run 'stop'
+          for i in $(seq 1 30); do grep -q 'RUN EXIT' server.log && break; sleep 2; done
+          echo "---- what happened ----"
+          grep -E '/(ERROR|WARN|FATAL)\]|Changed the block|Test (passed|failed)|---|Caused by|Exception|RUN EXIT' server.log | grep -vE 'Could not find a valid server icon|You are running in offline mode|Server is running in offline mode|online-mode' | head -80 || true
+          echo "---- checks ----"
+          [ "$(grep -c 'Changed the block at 0, 100, 0' server.log)" = 1 ] || { echo "Couldn't place the fountain"; tail -80 server.log; exit 1; }
+          [ "$(grep -c 'Test passed' server.log)" = 4 ] || { echo "The fountain didn't behave as expected (4 checks should pass)"; exit 1; }
+          if grep -q 'Test failed' server.log; then echo "A check failed"; exit 1; fi
+          if grep -qE 'Minecraft Crash Report|Incompatible mods found|Mixin apply.*failed|MixinApplyError' server.log; then echo "Crash or loading error"; exit 1; fi
+          if grep -E '/(ERROR|WARN)\]' server.log | grep -F xpfountain | grep -qiE 'fail|couldn|error|invalid|unknown|missing|not find'; then echo "The game reported a problem with xpfountain's data"; exit 1; fi
+          echo "FINISHED JAR WORKS ON MINECRAFT $MC"
+
+  # Opens the game (in the development setup, built for this exact version) to the title screen
+  # and checks that the block's textures and models load.
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { mc: '1.21', api: '0.102.0+1.21' }
+          - { mc: '1.21.1', api: '0.116.19+1.21.1' }
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Java 21 (for the game) and Java 25 (for Gradle)
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+      - name: Boot a client to the title screen
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          DISPLAY: ':99'
+          V: -Pminecraft_version=${{ matrix.mc }} -Pfabric_api_version=${{ matrix.api }}
+        run: |
+          chmod +x gradlew
+          for try in 1 2 3; do ./gradlew classes $V --console=plain -q && break; [ $try = 3 ] && exit 1; echo "Download problem, retrying in $((try * 90))s"; sleep $((try * 90)); done
+          mkdir -p run
+          printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\n" > run/options.txt
+          Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
+          sleep 2
+          (timeout -k 30 900 ./gradlew runClient $V --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
+          for i in $(seq 1 400); do
+            grep -qE 'Created: .*textures/atlas|BOOT-TEST EXIT' client.log && break
+            sleep 2
+          done
+          # Give the title screen time to finish loading (or to crash).
+          for i in $(seq 1 45); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
+          ALIVE=1; grep -q 'BOOT-TEST EXIT' client.log && ALIVE=0
+          pkill -f 'devlaunchinjector|KnotClient|runClient' || true
+          sleep 3
+          echo "---- errors and warnings ----"
+          grep -E '/(ERROR|WARN)\]|Exception|Caused by' client.log | head -80 || true
+          echo "---- checks ----"
+          grep -qE 'Created: .*textures/atlas' client.log || { echo "Client never finished loading resources"; tail -80 client.log; exit 1; }
+          if grep -qE 'Minecraft Crash Report|Mixin apply.*failed|MixinApplyError' client.log; then echo "Crash"; exit 1; fi
+          [ "$ALIVE" = 1 ] || { echo "Client exited on its own"; tail -80 client.log; exit 1; }
+          if grep -E '/(ERROR|WARN)\]' client.log | grep -F xpfountain | grep -qiE 'fail|couldn|error|invalid|unknown|missing|not find|no model|unable'; then echo "The game reported a problem with xpfountain's textures or models"; exit 1; fi
+          echo "Client loaded cleanly with xpfountain on Minecraft ${{ matrix.mc }}"
