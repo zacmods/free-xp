@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.150'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
 version = mod_version
@@ -10,8 +10,8 @@ base {
     archivesName = archives_base_name
 }
 
-// Minecraft 26.x runs on Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+// Minecraft 1.20.5 or 1.20.6 runs on Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     version = project.neo_version

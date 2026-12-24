@@ -1,3 +1,5 @@
+modLoader="javafml"
+loaderVersion="[1,)"
 license="${mod_license}"
 issueTrackerURL="https://github.com/zacmods/free-xp/issues"
 
@@ -14,7 +16,7 @@ A craftable box that pops out experience orbs for as long as it gets a redstone 
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="[20.5.21-beta,)"
     ordering="NONE"
     side="BOTH"
 
