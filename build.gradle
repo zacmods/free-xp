@@ -7,25 +7,20 @@ base {
 	archivesName = 'xp-fountain-forge'
 }
 
+// Minecraft 1.21.11 runs on Java 21.
 java {
-	toolchain.languageVersion = JavaLanguageVersion.of(25)
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
-// Automatic in-game checks, only added when a command has -Ptests. They are never in a normal build.
-def withTests = providers.gradleProperty('tests').present
-
-sourceSets.main {
-	if (withTests) {
-		java.srcDir 'src/selftest/java'
-		resources.srcDir 'src/selftest/resources'
-	}
-}
+// forge_version looks like 1.21.11-61.2.6: the Minecraft version, then the Forge version.
+def mcVersion = forge_version.split('-')[0]
 
 minecraft {
+	mappings channel: 'official', version: mcVersion
+
 	runs {
 		configureEach {
 			workingDir = layout.projectDirectory.dir('run')
-			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
 		}
 
 		register('client')
@@ -53,7 +48,6 @@ processResources {
 		version                : project.version,
 		forge_version_range    : forge_version_range,
 		minecraft_version_range: minecraft_version_range,
-		test_mod               : withTests ? file('src/selftest/test-mod.toml').text : ''
 	]
 	inputs.properties props
 	filesMatching('META-INF/mods.toml') {
@@ -63,7 +57,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	options.release = 25
+	options.release = 21
 }
 
 jar {

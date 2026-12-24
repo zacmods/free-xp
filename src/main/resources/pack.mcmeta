@@ -1,7 +1,10 @@
 {
   "pack": {
     "description": "XP Fountain",
-    "min_format": 129,
-    "max_format": 129
+    "min_format": [
+      94,
+      1
+    ],
+    "max_format": 94
   }
 }
