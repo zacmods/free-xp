@@ -1,5 +1,8 @@
-# Builds the Forge jar and tests it in a real game, on every push and pull request.
+# Minecraft 1.20.6 Forge version. Builds the jar on every push and pull request, then tests that jar.
 # The finished jar is on the run's page under "Artifacts".
+#   "server" installs each Forge build listed below the normal way, adds the jar, and tries the
+#   fountain with commands: place it, check its data loaded, power it, check that orbs come out and stop.
+#   "client" opens the game window to check that the block's textures and models load.
 
 name: build
 on: [pull_request, push, workflow_dispatch]
@@ -11,9 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: gradle/actions/wrapper-validation@v6
-      - uses: actions/setup-java@v5
+      - name: Install Java 21 (for the game) and Java 25 (for Gradle)
+        uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: |
+            21
+            25
           distribution: 'temurin'
       - name: build
         run: |
@@ -21,143 +27,133 @@ jobs:
           ./gradlew build --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew build --console=plain; }
       - name: check the jar
         run: |
-          jar=$(ls build/libs/*.jar)
-          [ "$(echo "$jar" | wc -l)" = 1 ]
+          ls -l build/libs
+          jar=$(ls build/libs/*.jar | grep -v -- '-unobfuscated')
+          [ "$(echo "$jar" | wc -l)" = 1 ] || { echo "Expected exactly one finished jar"; exit 1; }
           sha256sum "$jar"
           unzip -l "$jar"
           unzip -p "$jar" META-INF/mods.toml
-          unzip -p "$jar" META-INF/MANIFEST.MF
           if unzip -l "$jar" | grep -iE 'selftest|/test/|_test'; then echo "Test code in the jar"; exit 1; fi
+          mkdir dist && cp "$jar" dist/
       - uses: actions/upload-artifact@v7
         with:
           name: xp-fountain-forge
-          path: build/libs/
-      - name: check that one jar fits the oldest and newest Forge
-        run: |
-          find build/classes/java/main build/sourcesSets build/sourceSets -name '*.class' 2>/dev/null | sort | xargs sha256sum > "$RUNNER_TEMP/oldest.txt"
-          [ -s "$RUNNER_TEMP/oldest.txt" ]
-          latest=$(grep '^forge_version_latest=' gradle.properties | cut -d= -f2)
-          ./gradlew classes -Pforge_version=$latest --console=plain
-          sha256sum -c --quiet "$RUNNER_TEMP/oldest.txt" && echo "SAME JAR WORKS ON BOTH"
-
-  # Starts a real dedicated server with the mod and runs its checks there.
-  server:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        forge: ['26.4-67.0.4', '26.4.1-68.0.1']
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-      - name: compile
-        run: |
-          chmod +x gradlew
-          ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain; }
-      - name: run the checks in a real server
-        run: |
-          mkdir -p run
-          echo "eula=true" > run/eula.txt
-          printf 'online-mode=false\n' > run/server.properties
-          (timeout -k 30 900 ./gradlew runServer -Ptests -Pforge_version=${{ matrix.forge }} --console=plain > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
-          for i in $(seq 1 450); do
-            grep -qE 'SELFTEST (PASSED|FAILED)|RUN EXIT' server.log && break
-            sleep 2
-          done
-          sleep 3
-          grep -E 'SELFTEST|/(ERROR|WARN|FATAL)\]|Exception|Caused by' server.log | head -80 || true
-          grep -q 'SELFTEST PASSED' server.log || { tail -150 server.log; exit 1; }
-          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' server.log; then echo "Crash or loading error"; exit 1; fi
-          if grep -E '/(ERROR|WARN)\]' server.log | grep -F 'xpfountain' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's data"; exit 1; fi
-
-
-  # Opens a real game window, creates a world and checks the mod as a player would use it.
-  client:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        forge: ['26.4-67.0.4', '26.4.1-68.0.1']
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-      - name: compile
-        run: |
-          chmod +x gradlew
-          ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain || { echo 'Retrying in 60s'; sleep 60; ./gradlew classes -Ptests -Pforge_version=${{ matrix.forge }} --console=plain; }
-      - name: install a virtual screen
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb imagemagick mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
-      - name: check the mod in the real game
-        env:
-          DISPLAY: ':99'
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          SDL_VIDEO_FORCE_EGL: '1'
-          SDL_VIDEO_X11_FORCE_EGL: '1'
-        run: |
-          mkdir -p run/config
-          printf 'onboardAccessibility:false\ntutorialStep:none\nnarrator:0\nrenderDistance:2\nsimulationDistance:5\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\n' > run/options.txt
-          printf 'earlyWindowControl = false\n' > run/config/fml.toml
-          Xvfb :99 -screen 0 1280x720x24+32 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
-          sleep 3
-          (timeout -k 30 1200 ./gradlew runClient -Ptests -Pforge_version=${{ matrix.forge }} --console=plain > client.log 2>&1; echo "RUN EXIT $?" >> client.log) &
-          for i in $(seq 1 600); do
-            grep -qE 'CLIENT CHECK (OK|FAILED)|RUN EXIT' client.log && break
-            sleep 2
-          done
-          import -window root screen.png || true
-          grep -E 'CLIENT CHECK|Screen opened|Pressing|/(ERROR|WARN|FATAL)\]|Exception|Caused by' client.log | head -80 || true
-          convert screen.png -resize 640x -quality 60 screen.jpg || true
-          # The picture as text, for reading straight from the log.
-          echo "PICTURE $(base64 -w0 screen.jpg)"
-          grep -q 'CLIENT CHECK OK' client.log || { tail -150 client.log; exit 1; }
-          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' client.log; then echo "Crash or loading error"; exit 1; fi
-          if grep -E '/(ERROR|WARN)\]' client.log | grep -F 'xpfountain' | grep -qiE "fail|couldn|error|invalid|unknown|missing|not find"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
+          path: dist/
 
   # Puts the finished jar into a normally installed Forge server, the way people will use it.
-  installed:
+  server:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        forge: ['26.4-67.0.4', '26.4.1-68.0.1']
+        include:
+          - { mc: '1.20.6', label: 'Forge 50.0.0', url: 'https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.6-50.0.0/forge-1.20.6-50.0.0-installer.jar' }
+          - { mc: '1.20.6', label: 'Forge 50.2.17', url: 'https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.6-50.2.17/forge-1.20.6-50.2.17-installer.jar' }
+    name: server (${{ matrix.mc }}, ${{ matrix.label }})
     steps:
       - uses: actions/setup-java@v5
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - uses: actions/download-artifact@v7
         with:
           name: xp-fountain-forge
           path: mods
-      - name: install Forge and start the server with the jar
+      - name: install Forge, start the server with the jar and try the fountain
+        env:
+          URL: ${{ matrix.url }}
         run: |
-          f=${{ matrix.forge }}
-          curl -fsSL --retry 5 -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$f/forge-$f-installer.jar"
+          curl -fsSL --retry 5 --retry-delay 10 -o installer.jar "$URL"
           java -jar installer.jar --installServer > install.log 2>&1 || { tail -50 install.log; exit 1; }
           ls mods
           echo "eula=true" > eula.txt
-          printf 'online-mode=false\n' > server.properties
-          echo "-Xmx2G -Dmixin.debug.verbose=true" > user_jvm_args.txt
-          mkfifo in; (timeout -k 30 600 bash run.sh --nogui < in > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\npause-when-empty-seconds=0\nspawn-protection=0\n' > server.properties
+          echo "-Xmx2G" > user_jvm_args.txt
+          mkfifo in
+          (timeout -k 30 900 bash run.sh nogui < in > server.log 2>&1; echo "RUN EXIT $?" >> server.log) &
           exec 3> in
-          for i in $(seq 1 280); do grep -qE 'Done \([0-9.]+s\)|RUN EXIT' server.log && break; sleep 2; done
-          echo 'forceload add 0 0' >&3; sleep 5
-          echo 'setblock 0 100 0 xpfountain:xp_fountain' >&3; sleep 5
-          echo 'stop' >&3
+          for i in $(seq 1 400); do grep -qE 'Done \([0-9.]+s\)|RUN EXIT' server.log && break; sleep 2; done
+          grep -qE 'Done \([0-9.]+s\)' server.log || { echo "Server never finished starting"; tail -150 server.log; exit 1; }
+          run() { echo "$1" >&3 2>/dev/null || { echo "The server stopped early. Its log:"; tail -150 server.log; exit 1; }; sleep "${2:-2}"; }
+          run 'forceload add 0 0'
+          run 'setblock 0 100 0 xpfountain:xp_fountain[facing=up]'
+          # The mod's data loaded: the pickaxe tag applies and the block's loot table drops it.
+          run 'execute if block 0 100 0 #minecraft:mineable/pickaxe'
+          run 'loot spawn 0 102 0 loot xpfountain:blocks/xp_fountain'
+          run 'setblock 0 99 0 minecraft:redstone_block' 5
+          echo "--- powered ---" >> server.log
+          run 'execute if block 0 100 0 xpfountain:xp_fountain[powered=true]'
+          run 'execute if entity @e[type=minecraft:experience_orb,x=0,y=101,z=0,distance=..4]'
+          run 'setblock 0 99 0 minecraft:air' 3
+          run 'kill @e[type=minecraft:experience_orb]' 4
+          echo "--- switched off ---" >> server.log
+          run 'execute if block 0 100 0 xpfountain:xp_fountain[powered=false]'
+          run 'execute unless entity @e[type=minecraft:experience_orb,x=0,y=101,z=0,distance=..4]'
+          run 'stop'
           for i in $(seq 1 30); do grep -q 'RUN EXIT' server.log && break; sleep 2; done
-          grep -E '/(ERROR|WARN|FATAL)\]|Changed the block at 0, 100, 0|RUN EXIT|Caused by' server.log | head -60 || true
-          for want in 'Done \(' 'Changed the block at 0, 100, 0'; do grep -qE "$want" server.log || { echo "Missing: $want"; tail -100 server.log; exit 1; }; done
+          echo "---- what happened ----"
+          grep -E '/(ERROR|WARN|FATAL)\]|Changed the block|Dropped|Test (passed|failed)|---|Caused by|Exception|RUN EXIT' server.log | grep -vE 'online-mode|OFFLINE|authenticate|hackers|valid server icon' | head -80 || true
+          echo "---- checks ----"
+          [ "$(grep -c 'Changed the block at 0, 100, 0' server.log)" = 1 ] || { echo "Couldn't place the fountain"; tail -80 server.log; exit 1; }
+          grep -q 'Dropped 1' server.log || { echo "The mod's data didn't load: its loot table dropped nothing"; exit 1; }
+          [ "$(grep -c 'Test passed' server.log)" = 5 ] || { echo "The fountain didn't behave as expected (5 checks should pass)"; exit 1; }
+          if grep -q 'Test failed' server.log; then echo "A check failed"; exit 1; fi
           if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' server.log; then echo "Crash or loading error"; exit 1; fi
-          echo "FINISHED JAR WORKS ON FORGE $f"
+          if grep -E '/(ERROR|WARN)\]' server.log | grep -F xpfountain | grep -qiE 'fail|couldn|error|invalid|unknown|missing|not find'; then echo "The game reported a problem with xpfountain's data"; exit 1; fi
+          echo "FINISHED JAR WORKS ON MINECRAFT ${{ matrix.mc }} WITH ${{ matrix.label }}"
+
+  # Opens the game (in the development setup, built for this exact version) to the title screen
+  # and checks that the block's textures and models load.
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { mc: '1.20.6', forge: '1.20.6-50.2.17' }
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Java 21 (for the game) and Java 25 (for Gradle)
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: install a virtual screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-utils libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+      - name: open the game to the title screen
+        env:
+          DISPLAY: ':99'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          V: -Pforge_version=${{ matrix.forge }}
+        run: |
+          chmod +x gradlew
+          for try in 1 2 3; do ./gradlew classes $V --console=plain -q && break; [ $try = 3 ] && exit 1; echo "Download problem, retrying in $((try * 90))s"; sleep $((try * 90)); done
+          mkdir -p run/config
+          printf 'onboardAccessibility:false\ntutorialStep:none\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\n' > run/options.txt
+          printf 'earlyWindowControl = false\n' > run/config/fml.toml
+          Xvfb :99 -screen 0 1280x720x24+32 -ac +extension GLX +extension RANDR +render -noreset > xvfb.log 2>&1 &
+          sleep 3
+          (timeout -k 30 1200 ./gradlew runClient $V --console=plain > client.log 2>&1; echo "RUN EXIT $?" >> client.log) &
+          for i in $(seq 1 500); do grep -qE 'Created: .*textures/atlas|RUN EXIT' client.log && break; sleep 2; done
+          # Give the title screen time to finish loading (or to crash).
+          for i in $(seq 1 45); do grep -q 'RUN EXIT' client.log && break; sleep 2; done
+          ALIVE=1; grep -q 'RUN EXIT' client.log && ALIVE=0
+          pkill -f 'runClient|forge|net.minecraft' || true
+          sleep 3
+          echo "---- errors and warnings ----"
+          grep -E '/(ERROR|WARN|FATAL)\]|Exception|Caused by' client.log | head -80 || true
+          echo "---- checks ----"
+          grep -qE 'Created: .*textures/atlas' client.log || { echo "Client never finished loading resources"; tail -100 client.log; exit 1; }
+          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Minecraft Crash Report|Mod loading has failed|LoadingFailedException' client.log; then echo "Crash or loading error"; exit 1; fi
+          [ "$ALIVE" = 1 ] || { echo "Client exited on its own"; tail -100 client.log; exit 1; }
+          if grep -E '/(ERROR|WARN)\]' client.log | grep -F xpfountain | grep -qiE 'fail|couldn|error|invalid|unknown|missing|not find|no model|unable'; then echo "The game reported a problem with xpfountain's textures or models"; exit 1; fi
+          echo "Client loaded cleanly with xpfountain on Minecraft ${{ matrix.mc }}"
